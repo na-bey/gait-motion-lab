@@ -1,0 +1,18 @@
+# Only this source set belongs in the package. Keep motion exports outside.
+*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/MECHANICS.md
+!/SOURCES.md
+!/generate.py
+!/viewer.py
+!/engine/
+!/engine/*.py
+!/engine/LICENSE
+!/tests/
+!/tests/test_*.py
+!/view/
+!/view/index.html
+!/view/*.js
+!/view/*.css

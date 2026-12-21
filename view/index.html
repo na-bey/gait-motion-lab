@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>歩行と走行 ｜ Gait Motion Lab</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#163747"/><g fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 26L16 19L20 10L27 14" stroke="#77ddc6"/><path d="M10 13L20 10M16 19L23 21L24 29" stroke="#fff"/></g><circle cx="22" cy="6" r="2.2" fill="#fff"/></svg><div><h1>歩行と走行</h1><b>GAIT MOTION LAB</b></div></div>
+  <span class="tag">合成動作</span>
+  <nav><button id="about">図の読み方</button><button id="compute">1コマを検算</button><button id="sequence">連続図</button><button id="csv">CSV ↓</button><button id="bvh">BVH ↓</button></nav>
+</header>
+<main>
+  <section class="settings">
+    <div class="seg modes" aria-label="運動の種類"><button data-mode="walk">歩行</button><button data-mode="run">走行</button></div>
+    <select id="profile" aria-label="体格"></select>
+    <div class="metrics" id="metrics"></div>
+  </section>
+  <div class="workspace">
+    <section class="stage card">
+      <div class="row tools">
+        <div class="key"><span class="l">左</span><span class="r">右</span></div>
+        <div class="toggles">
+          <label><input type="checkbox" id="forces" checked>床反力</label>
+          <label><input type="checkbox" id="weight" checked>重力</label>
+          <label><input type="checkbox" id="centres" checked>重心・CoP</label>
+          <label><input type="checkbox" id="detail" checked>細部</label>
+        </div>
+      </div>
+      <div class="poses">
+        <div class="pane"><span class="caption">側面</span><span class="direction">進行 →</span><svg id="side" viewBox="0 0 400 400" role="img" aria-label="側面から見たスティックピクチャー"></svg></div>
+        <div class="pane"><button id="rotate" title="正面・斜め・背面を切り替え">正面 ↻</button><span id="orientation" class="direction"></span><svg id="front" viewBox="0 0 400 400" role="img" aria-label="別角度のスティックピクチャー"></svg></div>
+      </div>
+      <div class="key footKey">
+        <span class="com">力学用重心</span><span class="ref">分節重心の合成</span><span class="cop">合成 CoP</span><span class="arrow">↑ 床反力</span><span class="grav">↓ 重力</span>
+      </div>
+    </section>
+    <section class="card info">
+      <div class="tabs" role="group" aria-label="詳細の種類">
+        <button data-panel="foot">足部・MP</button><button data-panel="balance">重心・力</button><button data-panel="joint">関節</button><button data-panel="muscle">筋</button>
+      </div>
+      <div class="row sub"><h2 id="title"></h2><div class="seg"><button data-leg="L">左</button><button data-leg="R">右</button></div></div>
+      <div id="options"></div>
+      <div id="details"></div>
+    </section>
+  </div>
+  <section class="card strip">
+    <div class="transport">
+      <div class="buttons"><button id="prev" title="前のコマ（←）" aria-label="前のコマ">‹</button><button id="play" aria-label="再生" title="再生・停止（スペース）">▶</button><button id="next" title="次のコマ（→）" aria-label="次のコマ">›</button></div>
+      <select id="speed" aria-label="再生速度"><option value="0.125">⅛ 倍</option><option value="0.25" selected>¼ 倍</option><option value="0.5">½ 倍</option><option value="1">等速</option></select>
+      <div class="transportData"><strong id="phase"></strong><span id="frame"></span></div>
+      <input id="scrub" type="range" aria-label="周期を移動" min="0" step="1" value="0">
+      <button id="event" title="次の接地の変化へ"></button>
+    </div>
+    <div class="plotBar">
+      <select id="quantity" aria-label="グラフの項目"></select>
+      <div id="legend"></div>
+    </div>
+    <div id="graph"><svg id="plot" viewBox="0 0 1120 138" preserveAspectRatio="none" aria-label="1周期のグラフ。ドラッグでコマを移動" role="img"></svg></div>
+    <div class="row below"><span id="plotNote"></span><span>下の帯は左右の接地　｜　横軸は1周期の割合</span></div>
+  </section>
+  <footer>身体の動きを考えるための架空の例です。床反力と足圧中心は計算値、筋の強弱は演出値です。<span>オフラインで動作　·　60 fps</span></footer>
+</main>
+<dialog id="guide"><div class="row"><h2>図の読み方</h2><button data-close>閉じる</button></div>
+<h3>同じ時刻を追う</h3>
+<p>左足の接地開始を周期の起点とします。グラフの上をドラッグするか、左右キーで1コマずつ送れます。スペースで再生・停止。接地表示のボタンで次の接地／離地へ進めます。体格や歩行・走行を切り替えても周期の割合を保ちます。</p>
+<h3>下からの力、上からの力</h3>
+<p>左右の矢印は各足の足圧中心（CoP）に置いた床反力。紫の矢印は力学用重心に置いた重力です。矢印の長さは体重に対する比で、同じコマでは同じ縮尺です。黒いひし形は左右を合わせたCoPです。無荷重時にはCoPを描きません。接地の帯は幾何学的な接地を示し、荷重の立ち上がりとずれる場合があります。</p>
+<h3>ふたつの重心</h3>
+<p>青の輪は分節の質量で重み付けした全身重心。黄色の点は床反力や接触の条件に合わせて計算した力学用の重心です。両者のずれはモデル内の差です。座標は本人の左、上、前が正で、前に進む分を引いてあります。</p>
+<h3>骨と筋の表示</h3>
+<p>骨盤、脊柱、肩甲帯、足趾を模式的に結んでいます。「左」「右」は動いている本人の側です。母趾MP（MTP）は第1中足骨に対する基節骨の角度です。筋の帯は簡略化した経路と演出上の強弱で、筋電図や筋力は求めていません。</p>
+<h3>手元に残す</h3>
+<p>連続図は現在の体格と運動からSVGで作ります。CSVは計算値、BVHは29関節にまとめたその場の動作です。このHTMLだけで閲覧とファイル保存の両方ができます。</p>
+</dialog>
+<dialog id="calc" aria-labelledby="calcTitle">
+  <div class="row"><h2 id="calcTitle">1コマを検算</h2><button data-close>閉じる</button></div>
+  <div class="row" style="margin-top:15px"><span id="case"></span><div class="seg" aria-label="検算する側"><button data-check="L">左</button><button data-check="R">右</button></div></div>
+  <h3>両足を合わせるとどうなるか</h3>
+  <div id="addition"></div>
+  <h3 id="jointTitle"></h3>
+  <div id="working"></div>
+  <div id="trial">
+    <div class="row"><label for="shift">CoP を前後に動かす</label><output id="offset" for="shift"></output></div>
+    <div class="row"><span>後方</span><input type="range" id="shift" min="-20" max="20" step="1" value="0"><span>前方</span></div>
+    <div class="row"><div id="result" aria-live="polite"></div><button id="zero">元に戻す</button></div>
+    <p>力の大きさと向き、膝の座標を固定した感度計算です。接地範囲や全身のつり合いは再計算していません。元の動作は変わりません。</p>
+  </div>
+  <div class="row"><span>同じ脚の床反力が膝に与えるX軸まわりの寄与のみ</span><button id="loaded">次の荷重へ</button></div>
+</dialog>
+<dialog id="sheet"><div class="row"><h2>1周期のスティックピクチャー</h2><button data-close>閉じる</button></div><div id="story"></div><div class="row"><span>支持状態の切り替わりと、各区間の中ほどの8コマ</span><button id="save">SVGを保存</button></div></dialog>
+<script type="application/json" id="exports">/*EXPORTS*/</script>
+<script type="application/json" id="clips">/*CLIPS*/</script>
+<script>
+'use strict';
+const DATA = JSON.parse(document.getElementById('clips').textContent);
+/*RENDER*/
+/*CONTROLS*/
+</script>
+</body>
+</html>
