@@ -173,6 +173,25 @@ class MotionTests(unittest.TestCase):
                 re.fullmatch(r"[A-Za-z0-9_]+_(walk|run)", n) for n in names):
             raise ValueError("Unexpected or duplicate clip ID")
 
+    def test_preset_chest_direction(self):
+        """These presets expect the chest to incline toward +Z (forward)."""
+        by_id = {c["id"]: c for c in self.clips}
+        for name in (f"{p}_{m}" for p in PROFILES for m in MODES):
+            with self.subTest(clip=name):
+                path = self.out / (name + ".bvh")
+                clip = by_id[name]
+                joints, rows = read_bvh(self, path, clip)
+                # The neck offset represents the chest's +Y axis in this BVH.
+                parent, (x, y, z), _ = joints["neck"]
+                self.assertEqual((parent, x, z), ("chest", 0, 0))
+                self.assertGreater(y, 0)
+                for i, row in enumerate(rows):
+                    p = reconstruct(joints, row, clip["heel_cm"])
+                    dy = p["neck"][1] - p["chest"][1]
+                    dz = p["neck"][2] - p["chest"][2]
+                    pitch = math.degrees(math.atan2(dz, dy))
+                    self.assertGreater(pitch, 0., (i, pitch))
+
     def test_package(self):
         names = {c["id"] for c in self.clips}
         self.assertTrue({f"{p}_{m}" for p in PROFILES for m in MODES}.issubset(names))
